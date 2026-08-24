@@ -11,9 +11,15 @@ import commentsRouter from "./routes/comments.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 4000;
-const corsOrigin = process.env.CORS_ORIGIN || "http://localhost:3000";
+const corsOrigins = [
+  "https://bers.mn",
+  "https://www.bers.mn",
+  "http://localhost:3000",
+];
 
-app.use(cors({ origin: corsOrigin }));
+app.use(cors({
+  origin: corsOrigins,
+}));
 app.use(express.json());
 app.use("/uploads", express.static(uploadsDir));
 
