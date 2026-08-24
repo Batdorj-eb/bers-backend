@@ -6,7 +6,7 @@ import multer from "multer";
 import { requireStaff } from "../middleware/auth.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const uploadsDir = path.join(__dirname, "../../uploads");
+export const uploadsDir = "/var/www/bers/uploads";
 
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
