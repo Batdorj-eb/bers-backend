@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import "dotenv/config";
+import { prepareDatabase } from "./db/migrate.js";
 import categoriesRouter from "./routes/categories.js";
 import newsRouter from "./routes/news.js";
 import uploadRouter, { uploadsDir } from "./routes/upload.js";
@@ -39,6 +40,25 @@ app.use((_req, res) => {
   res.status(404).json({ data: null, error: "Not found" });
 });
 
-app.listen(port, () => {
-  console.log(`BERS API running on http://localhost:${port}`);
-});
+export { app };
+
+export async function start() {
+  await prepareDatabase();
+  console.log("Database migrations applied");
+  const server = app.listen(port, () => {
+    console.log(`BERS API running on http://localhost:${port}`);
+  });
+  server.on("error", (err) => {
+    console.error("Failed to start:", err);
+    process.exit(1);
+  });
+  return server;
+}
+
+const entry = process.argv[1] || "";
+if (entry.endsWith("index.js")) {
+  start().catch((err) => {
+    console.error("Failed to start:", err);
+    process.exit(1);
+  });
+}
