@@ -98,6 +98,8 @@ List responses include `meta.statusFilter` of `"published"` or `"draft"`.
 
 ### Migrations
 
-Starting the API (`npm start` or `npm run dev`) applies idempotent migrations before it listens: new columns use `ADD COLUMN IF NOT EXISTS` and safe defaults (`status` defaults to `published`, `views` to `0`). A deploy or restart is enough. No new environment variable.
+Starting the API (`npm start` or `npm run dev`) applies idempotent migrations before it listens: new columns use `ADD COLUMN IF NOT EXISTS` and safe defaults (`status` defaults to `published`, `views` to `0`). The same startup pass rewrites stored `http://bers.mn/` and `http://www.bers.mn/` prefixes to `https://www.bers.mn/` on news images, ad images, and user and author avatars. A deploy or restart is enough.
+
+Upload URLs are always `https`. Set `PUBLIC_BASE_URL` to override the origin. When it is unset, uploads use `https://www.bers.mn`. `PORT` and `DATABASE_URL` are unchanged.
 
 `npm run db:migrate` runs those same steps without seeding. `npm run db:init` is still the first-time setup; it also re-runs the seed.

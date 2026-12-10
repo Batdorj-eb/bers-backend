@@ -11,6 +11,8 @@ import adsRouter from "./routes/ads.js";
 import commentsRouter from "./routes/comments.js";
 
 const app = express();
+// nginx terminates TLS. Trust the first proxy so req.protocol is https.
+app.set("trust proxy", 1);
 const port = Number(process.env.PORT) || 4000;
 const corsOrigins = [
   "https://bers.mn",

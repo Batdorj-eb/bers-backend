@@ -61,6 +61,42 @@ export const BACKFILL_PUBLISHED_TIME = `
     AND status = 'published'
 `;
 
+const HTTPS_WWW = "https://www.bers.mn/";
+
+function rewriteHttpBersPrefix(column) {
+  return `replace(replace(${column}, 'http://www.bers.mn/', '${HTTPS_WWW}'), 'http://bers.mn/', '${HTTPS_WWW}')`;
+}
+
+function httpBersPrefixMatch(column) {
+  return `${column} LIKE 'http://www.bers.mn/%' OR ${column} LIKE 'http://bers.mn/%'`;
+}
+
+/**
+ * Old uploads were saved as http://bers.mn/uploads/... behind nginx.
+ * Safari will not load those. Rewriting only the http prefixes is idempotent:
+ * a second run matches no rows.
+ */
+export const REWRITE_HTTP_BERS_URLS = [
+  `
+    UPDATE news
+    SET
+      image = ${rewriteHttpBersPrefix("image")},
+      author_image = ${rewriteHttpBersPrefix("author_image")}
+    WHERE ${httpBersPrefixMatch("image")}
+       OR ${httpBersPrefixMatch("author_image")}
+  `,
+  `
+    UPDATE ads
+    SET image = ${rewriteHttpBersPrefix("image")}
+    WHERE ${httpBersPrefixMatch("image")}
+  `,
+  `
+    UPDATE users
+    SET image = ${rewriteHttpBersPrefix("image")}
+    WHERE ${httpBersPrefixMatch("image")}
+  `,
+];
+
 export async function applyMigrations(client) {
   const schema = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8");
   await client.query(schema);
@@ -68,6 +104,9 @@ export async function applyMigrations(client) {
     await client.query(sql);
   }
   await client.query(BACKFILL_PUBLISHED_TIME);
+  for (const sql of REWRITE_HTTP_BERS_URLS) {
+    await client.query(sql);
+  }
 }
 
 export async function backfillPublishedTime(client) {

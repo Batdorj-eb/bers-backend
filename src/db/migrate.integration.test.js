@@ -388,6 +388,53 @@ test("migrations upgrade an old database and the news API matches the client", a
     assert.ok(Math.abs(Date.now() - Date.parse(cleared.json.data.publishedAt)) < 120000);
     assert.equal((await call("/api/news/future-story")).status, 200);
 
+    const { app: apiApp } = await import("../index.js");
+    assert.equal(apiApp.get("trust proxy"), 1);
+
+    await pool.query(
+      `UPDATE news
+       SET image = 'http://www.bers.mn/uploads/story.jpg',
+           author_image = 'http://bers.mn/uploads/author.jpg'
+       WHERE slug = 'legacy-story'`
+    );
+    await pool.query(
+      `UPDATE news
+       SET image = 'https://images.unsplash.com/photo-1?w=800'
+       WHERE slug = 'live-story'`
+    );
+    await pool.query(
+      `UPDATE news
+       SET image = 'https://bers.mn/uploads/already.jpg'
+       WHERE slug = 'future-story'`
+    );
+    await pool.query(
+      `INSERT INTO ads (slot, image) VALUES ('topBanner', 'http://bers.mn/uploads/ad.jpg')`
+    );
+    await pool.query(
+      `UPDATE users SET image = 'http://www.bers.mn/uploads/user.jpg' WHERE email = 'admin@test.local'`
+    );
+
+    await prepareDatabase();
+    await prepareDatabase();
+
+    const rewritten = await pool.query(
+      `SELECT slug, image, author_image FROM news
+       WHERE slug IN ('legacy-story', 'live-story', 'future-story')
+       ORDER BY slug`
+    );
+    const bySlug = Object.fromEntries(rewritten.rows.map((row) => [row.slug, row]));
+    assert.equal(bySlug["legacy-story"].image, "https://www.bers.mn/uploads/story.jpg");
+    assert.equal(bySlug["legacy-story"].author_image, "https://www.bers.mn/uploads/author.jpg");
+    assert.equal(bySlug["live-story"].image, "https://images.unsplash.com/photo-1?w=800");
+    assert.equal(bySlug["future-story"].image, "https://bers.mn/uploads/already.jpg");
+
+    const ad = await pool.query(`SELECT image FROM ads WHERE slot = 'topBanner'`);
+    assert.equal(ad.rows[0].image, "https://www.bers.mn/uploads/ad.jpg");
+    const avatar = await pool.query(
+      `SELECT image FROM users WHERE email = 'admin@test.local'`
+    );
+    assert.equal(avatar.rows[0].image, "https://www.bers.mn/uploads/user.jpg");
+
     const removed = await call("/api/news/draft-story", { method: "DELETE", token });
     assert.equal(removed.status, 200);
     assert.equal((await call("/api/news/draft-story")).status, 404);
